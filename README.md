@@ -1,12 +1,9 @@
-<p>
-  <img src="assets/portrait-photo.gif" alt="Tyler Hughes. The photograph sits under a drawing made of characters. An amber line scans the frame, and the caption underneath cycles." width="836">
-</p>
-
-I'm Tyler, an Applied Math and CS student at Vanderbilt ('27) from Santa Barbara. I spent this past summer as an AI Development Intern at Deloitte in Arlington, and before that I built LSTM economic forecasting models at UCSB.
-
-Most of what I build stays on the machine in front of you: local models, context and memory tooling for coding agents, and small apps that do one real job well. Right now I'm focused on [Mycelium](https://getmycelium.vercel.app/), a local-first context layer for AI coding, alongside self-hosted agent orchestration and on-device tools.
-
-Outside of code, I'm usually lifting, training for a marathon, or out on a long hike.
+<table>
+<tr>
+<td width="340" valign="top"><img src="assets/portrait-photo.gif" alt="Tyler Hughes. The photograph sits under a drawing made of characters. An amber line scans the frame, and the caption underneath cycles." width="320"></td>
+<td valign="top">I'm Tyler, an Applied Math and CS student at Vanderbilt ('27) from Santa Barbara. I spent this past summer as an AI Development Intern at Deloitte in Arlington, and before that I built LSTM economic forecasting models at UCSB.<br><br>Most of what I build stays on the machine in front of you: local models, context and memory tooling for coding agents, and small apps that do one real job well. Right now I'm focused on <a href="https://getmycelium.vercel.app/">Mycelium</a>, a local-first context layer for AI coding, alongside self-hosted agent orchestration and on-device tools.<br><br>Outside of code, I'm usually lifting, training for a marathon, or out on a long hike.</td>
+</tr>
+</table>
 
 ## Public work
 
