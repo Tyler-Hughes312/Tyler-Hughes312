@@ -16,9 +16,10 @@ SRC = ROOT / "source" / "tyler.jpg"
 OUT = ROOT / "assets"
 FONT_PATH = "/System/Library/Fonts/Menlo.ttc"
 
-# source/tyler.jpg is the framed photograph. The published plate is characters only.
-COLS = 76
-GLYPH = 15
+# Tight on the head. Big glyphs, few tones, so the eyes and the smile survive.
+COLS = 84
+GLYPH = 13
+HEAD = (12, 55, 455, 615)
 
 # A short ramp on purpose. A long one collapses a jacket into one unlucky letter.
 INK = " .:-=+*#%@"
@@ -69,47 +70,39 @@ def tracked(draw: ImageDraw.ImageDraw, text: str, xy: tuple[int, int], fnt, fill
 
 
 def engrave(src: Image.Image, cols: int) -> tuple[list[str], list[list[tuple[int, int, int]]], int, int]:
-    """Turn luminance into glyphs. No photograph is drawn."""
+    """Characters only. The cool sky is left blank so the face is not erased with it.
+
+    Skin is warm and almost as bright as the sky, so a brightness cutoff deletes
+    the face and leaves a silhouette. Sky is the pixels that are bright and blue.
+    """
     ramp, cell_w, cell_h = build_ramp(GLYPH)
-    rows = max(1, round(cols * (src.height / src.width) * (cell_w / cell_h)))
-    prepared = ImageEnhance.Contrast(src).enhance(1.55)
-    prepared = ImageEnhance.Sharpness(prepared).enhance(1.8)
-    small = ImageOps.grayscale(prepared).resize((cols, rows), Image.Resampling.LANCZOS)
-    # Stretch so hair and jacket go dark and the sky goes white.
-    gray = small.point(lambda p: 0 if p < 36 else 255 if p > 205 else int((p - 36) * 255 / (205 - 36)))
-    edges = gray.filter(ImageFilter.FIND_EDGES)
-    gpx, epx = gray.load(), edges.load()
-    levels = [i / (len(ramp) - 1) for i in range(len(ramp))]
-    buf = [[gpx[x, y] / 255 for x in range(cols)] for y in range(rows)]
+    # Dark features get the heavy marks. Bright skin gets the light ones.
+    marks = ["@", "#", "+", ":", "."]
+    head = src.crop(HEAD)
+    head = ImageEnhance.Contrast(head).enhance(1.35)
+    head = ImageEnhance.Sharpness(head).enhance(1.7)
+    rows = max(1, round(cols * (head.height / head.width) * (cell_w / cell_h)))
+    small = head.resize((cols, rows), Image.Resampling.BOX)
+    px = small.load()
     lines: list[str] = []
     colors: list[list[tuple[int, int, int]]] = []
     for y in range(rows):
         row_chars: list[str] = []
         row_colors: list[tuple[int, int, int]] = []
         for x in range(cols):
-            lum = buf[y][x]
-            edge = min(1.0, epx[x, y] / 255 * 1.5)
-            # Open sky stays blank. The person is the ink.
-            if lum > 0.72 and edge < 0.34:
-                ink = 0.0
-            else:
-                ink = max(0.0, min(1.0, (1 - lum) * 0.94 + edge * 0.28))
-            best = min(range(len(ramp)), key=lambda i: abs(levels[i] - ink))
-            if ink < 0.05:
-                best = 0
-            ch = ramp[best]
-            err = ink - levels[best]
-
-            def kick(xx: int, yy: int, w: float) -> None:
-                if 0 <= xx < cols and 0 <= yy < rows:
-                    buf[yy][xx] = max(0.0, min(1.0, buf[yy][xx] - err * w))
-
-            kick(x + 1, y, 7 / 16)
-            kick(x - 1, y + 1, 3 / 16)
-            kick(x, y + 1, 5 / 16)
-            kick(x + 1, y + 1, 1 / 16)
-            row_chars.append(ch)
-            row_colors.append(PAPER)
+            r, g, b = [c / 255 for c in px[x, y]]
+            lum = 0.2126 * r + 0.7152 * g + 0.0722 * b
+            sky = b > r + 0.02 and lum > 0.58
+            if sky:
+                row_chars.append(" ")
+                row_colors.append(BG)
+                continue
+            # Open the face: skin goes light, eyes and hair stay the dark drawing.
+            tone = min(1.0, lum ** 0.75)
+            step = min(len(marks) - 1, int(tone * (len(marks) - 1)))
+            v = int(70 + tone * 175)
+            row_chars.append(marks[step])
+            row_colors.append((min(255, v + 10), int(v * 0.97), int(v * 0.86)))
         lines.append("".join(row_chars))
         colors.append(row_colors)
     return lines, colors, cell_w, cell_h
