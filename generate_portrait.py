@@ -81,9 +81,10 @@ def engrave(src: Image.Image, cols: int) -> tuple[list[str], list[list[tuple[int
     edges = gray.filter(ImageFilter.GaussianBlur(radius=0.6)).filter(ImageFilter.FIND_EDGES)
     gpx, epx, bpx = gray.load(), edges.load(), blur.load()
 
+    color_px = prepared.resize((cols, rows), Image.Resampling.LANCZOS).load()
     levels = [i / (len(ramp) - 1) for i in range(len(ramp))]
     light_nib = PAPER
-    dark_nib = (42, 30, 24)
+    dark_nib = (48, 34, 26)
     lines: list[str] = []
     colors: list[list[tuple[int, int, int]]] = []
     for y in range(rows):
@@ -91,23 +92,26 @@ def engrave(src: Image.Image, cols: int) -> tuple[list[str], list[list[tuple[int
         row_colors: list[tuple[int, int, int]] = []
         for x in range(cols):
             lum = gpx[x, y] / 255
-            edge = min(1.0, epx[x, y] / 180)
-            # Open sky stays a photograph. Marks belong on the person, the stone, the town.
-            if lum > 0.70 and edge < 0.28:
+            edge = min(1.0, epx[x, y] / 170)
+            r, g, b = color_px[x, y]
+            # Skin stays a photograph. Marks only catch a hard edge (eye, smile, hairline).
+            skin = (r - b) > 16 and r + 8 > g and 0.25 < lum < 0.82
+            if skin and edge < 0.55:
+                ink = 0.0
+            elif lum > 0.68 and edge < 0.30:
                 ink = 0.0
             else:
-                dark = max(0.0, 0.50 - lum) * 1.15
-                ink = min(0.82, dark * 0.42 + edge * 1.05 + max(0.0, -((gpx[x, y] - bpx[x, y]) / 255)) * 0.25)
+                dark = max(0.0, 0.42 - lum) * 1.2
+                ink = min(0.72, dark * 0.55 + edge * 0.9)
             threshold = (BAYER[y % 4][x % 4] + 0.5) / 16
-            target = min(1.0, max(0.0, ink + (threshold - 0.5) * 0.08))
-            if target < 0.12:
+            target = min(1.0, max(0.0, ink + (threshold - 0.5) * 0.06))
+            if target < 0.16:
                 ch = " "
                 color = light_nib
             else:
                 idx = min(range(len(ramp)), key=lambda i: abs(levels[i] - target))
                 ch = ramp[idx]
-                # Light nib cuts the darks (hair, jacket, column). Dark nib draws on skin.
-                color = light_nib if lum < 0.48 else dark_nib
+                color = light_nib if lum < 0.45 else dark_nib
             row_chars.append(ch)
             row_colors.append(color)
         lines.append("".join(row_chars))
@@ -116,22 +120,22 @@ def engrave(src: Image.Image, cols: int) -> tuple[list[str], list[list[tuple[int
 
 
 def ghost(src: Image.Image, size: tuple[int, int]) -> Image.Image:
+    """The face is the photograph. Only the corners fall off into the plate."""
     photo = src.resize(size, Image.Resampling.LANCZOS)
-    photo = ImageEnhance.Color(photo).enhance(0.86)
-    photo = ImageEnhance.Contrast(photo).enhance(1.12)
-    photo = ImageEnhance.Brightness(photo).enhance(0.9)
+    photo = ImageEnhance.Color(photo).enhance(1.04)
+    photo = ImageEnhance.Contrast(photo).enhance(1.06)
     w, h = photo.size
     px = photo.load()
-    cx, cy = w * 0.56, h * 0.46
+    cx, cy = w * 0.42, h * 0.42
     for y in range(h):
         for x in range(w):
-            dx = (x - cx) / (w * 0.78)
-            dy = (y - cy) / (h * 0.85)
-            v = max(0.28, 1 - 0.42 * (dx * dx + dy * dy))
+            dx = (x - cx) / (w * 0.95)
+            dy = (y - cy) / (h * 0.95)
+            v = max(0.78, 1 - 0.18 * (dx * dx + dy * dy))
             r, g, b = px[x, y]
             px[x, y] = (int(r * v), int(g * v), int(b * v))
     base = Image.new("RGB", size, BG)
-    return Image.blend(base, photo, 0.84)
+    return Image.blend(base, photo, 0.97)
 
 
 def render(
@@ -197,9 +201,9 @@ def cards() -> None:
     """Project plates, same paper and amber as the portrait. One file per link."""
     specs = [
         ("01", "mycelium", "MYCELIUM", "Local-first context for coding agents.", "Index once. Hand the model a short packet.", "PYTHON"),
-        ("02", "local-llama", "LOCAL LLAMA", "A chat that never leaves the machine.", "Ollama, a window, no account.", "PYTHON"),
-        ("03", "personal-security", "PERSONAL SECURITY", "A desktop for ordinary threats.", "Links, the camera, the small stuff.", "ELECTRON"),
-        ("04", "smart-plant", "SMART PLANT", "A plant with a weather model.", "Sensors, the forecast, when to water.", "PYTHON"),
+        ("02", "agentic", "AGENTIC", "A self-hosted platform for coding agents.", "LangGraph, Postgres, and a React cockpit.", "TYPESCRIPT"),
+        ("03", "promptos", "PROMPTOS", "Routes a prompt to tools you already own.", "An Expo app and an Express API.", "TYPESCRIPT"),
+        ("04", "android", "NIGHTLIFE", "Find a place, chat, and pass a ticket.", "Kotlin, Firebase, and a setup script.", "KOTLIN"),
     ]
     w, h = 400, 158
     title_f, body_f, idx_f = font(18), font(13), font(13)
@@ -248,7 +252,7 @@ def main() -> None:
     render(src, lines, colors, cell_w, cell_h, captions[0], scan=None, caret=True).save(
         OUT / "portrait.png", optimize=True
     )
-    palette = frames[0].quantize(colors=64, method=Image.Quantize.MEDIANCUT)
+    palette = frames[0].quantize(colors=256, method=Image.Quantize.MEDIANCUT)
     q = [f.quantize(palette=palette, dither=Image.Dither.NONE) for f in frames]
     q[0].save(
         OUT / "portrait.gif",

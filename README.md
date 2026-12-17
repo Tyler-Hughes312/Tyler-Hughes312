@@ -13,12 +13,12 @@ The one to open first is **[Mycelium](https://github.com/Tyler-Hughes312/myceliu
 <p>
   <a href="https://github.com/Tyler-Hughes312/mycelium"><img src="assets/card-mycelium.png" alt="01 Mycelium. Local-first context for coding agents. Python." width="48%"></a>
   &nbsp;
-  <a href="https://github.com/Tyler-Hughes312/LocalOnlyLlamaModel"><img src="assets/card-local-llama.png" alt="02 Local Llama. A chat that never leaves the machine. Python." width="48%"></a>
+  <a href="https://github.com/Tyler-Hughes312/AgenticInfrastructure"><img src="assets/card-agentic.png" alt="02 Agentic. A self-hosted platform for coding agents. TypeScript." width="48%"></a>
 </p>
 <p>
-  <a href="https://github.com/Tyler-Hughes312/consumer-focused-personal-security"><img src="assets/card-personal-security.png" alt="03 Personal Security. A desktop for ordinary threats. Electron." width="48%"></a>
+  <a href="https://github.com/Tyler-Hughes312/PromptOS"><img src="assets/card-promptos.png" alt="03 PromptOS. Routes a prompt to tools you already own. TypeScript." width="48%"></a>
   &nbsp;
-  <a href="https://github.com/Tyler-Hughes312/SmartPlantAssistant"><img src="assets/card-smart-plant.png" alt="04 Smart Plant. A plant with a weather model. Python." width="48%"></a>
+  <a href="https://github.com/Tyler-Hughes312/AndroidMobileApplication"><img src="assets/card-android.png" alt="04 Nightlife. Find a place, chat, and pass a ticket. Kotlin." width="48%"></a>
 </p>
 
 ## What I reach for
@@ -35,6 +35,6 @@ python3 -m pip install pillow
 python3 generate_portrait.py
 ```
 
-The marks are measured from Menlo, which is why a face this small still reads. Coverage is taken from the font, not from a guessed ramp.
+The marks are measured from Menlo. They sit on the hair, the jacket, and the hard edges. The face itself stays the photograph.
 
 </details>
