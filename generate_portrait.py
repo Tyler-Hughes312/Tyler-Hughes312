@@ -273,7 +273,7 @@ def main() -> None:
     palette = frames[0].quantize(colors=24, method=Image.Quantize.MEDIANCUT)
     q = [f.quantize(palette=palette, dither=Image.Dither.NONE) for f in frames]
     q[0].save(
-        OUT / "portrait.gif",
+        OUT / "portrait-face.gif",
         save_all=True,
         append_images=q[1:],
         duration=240,

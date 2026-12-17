@@ -1,5 +1,5 @@
 <p>
-  <img src="assets/portrait.gif" alt="Tyler Hughes drawn entirely in characters. An amber line scans the frame, and the caption underneath cycles." width="836">
+  <img src="assets/portrait-face.gif" alt="Tyler Hughes drawn entirely in characters: curls, eyes, smile, and collar. An amber line scans the frame." width="836">
 </p>
 
 Drawn from a photograph, and only the characters are left. The line under the frame changes. The script that makes the plate is [`generate_portrait.py`](generate_portrait.py).
