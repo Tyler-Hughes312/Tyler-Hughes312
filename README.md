@@ -13,14 +13,20 @@ The one to open first is **[Mycelium](https://github.com/Tyler-Hughes312/myceliu
 **[Mycelium](https://github.com/Tyler-Hughes312/mycelium)** · Python
 Local-first context for coding agents. Index once, hand the model a short packet.
 
-**[AgenticInfrastructure](https://github.com/Tyler-Hughes312/AgenticInfrastructure)** · TypeScript
-A self-hosted platform for coding agents. LangGraph, Postgres, and a React cockpit, on AWS.
+**[LocalOnlyLlamaModel](https://github.com/Tyler-Hughes312/LocalOnlyLlamaModel)** · Python
+A local chat for Ollama. The model stays on the machine.
 
-**[PromptOS](https://github.com/Tyler-Hughes312/PromptOS)** · TypeScript
-Routes a prompt to tools you already own. An Expo app and an Express API.
+**[SmartPlantAssistant](https://github.com/Tyler-Hughes312/SmartPlantAssistant)** · Python
+Plant sensors, weather, and a model that decides when to water. Flask and React.
 
-**[AndroidMobileApplication](https://github.com/Tyler-Hughes312/AndroidMobileApplication)** · Kotlin
-Nightlife discovery, chat, and ticket exchange. Firebase, and a setup script.
+**[consumer-focused-personal-security](https://github.com/Tyler-Hughes312/consumer-focused-personal-security)** · Python
+A desktop app for personal security. Electron, React, and TypeScript.
+
+**[CompetitiveAnalysisAgent](https://github.com/Tyler-Hughes312/CompetitiveAnalysisAgent)** · Python
+Competitor lookup and a forecast of the price. yfinance, regression, and an LSTM.
+
+**[CapNetwork](https://github.com/Tyler-Hughes312/CapNetwork)** · Java
+Career networking and job search, in a JavaFX window.
 
 ## What I reach for
 
