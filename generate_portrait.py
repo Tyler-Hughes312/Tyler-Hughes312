@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Develop source/tyler.jpg into a character portrait.
+"""Develop source/tyler.jpg into the GitHub profile portrait.
 
-The photograph is only a source. The plate that gets published is
-characters: hair, eyes, smile, and jacket, with the sky left empty.
+A dim print of the photograph sits under an engraving drawn with
+characters. Ink follows darkness and edges, measured from Menlo's
+real coverage, so the face stays a face at README size.
 """
 
 from __future__ import annotations
@@ -16,10 +17,8 @@ SRC = ROOT / "source" / "tyler.jpg"
 OUT = ROOT / "assets"
 FONT_PATH = "/System/Library/Fonts/Menlo.ttc"
 
-# Tight on the head. Big glyphs, few tones, so the eyes and the smile survive.
-COLS = 84
-GLYPH = 13
-HEAD = (12, 55, 455, 615)
+# source/tyler.jpg is already the framed photograph: column, sky, Tyler.
+COLS = 112
 
 # A short ramp on purpose. A long one collapses a jacket into one unlucky letter.
 INK = " .:-=+*#%@"
@@ -70,42 +69,73 @@ def tracked(draw: ImageDraw.ImageDraw, text: str, xy: tuple[int, int], fnt, fill
 
 
 def engrave(src: Image.Image, cols: int) -> tuple[list[str], list[list[tuple[int, int, int]]], int, int]:
-    """Characters only. The cool sky is left blank so the face is not erased with it.
+    ramp, cell_w, cell_h = build_ramp(12)
+    rows = max(1, round(cols * (src.height / src.width) * (cell_w / cell_h)))
+    prepared = ImageEnhance.Contrast(src).enhance(1.22)
+    prepared = ImageEnhance.Sharpness(prepared).enhance(1.45)
+    prepared = ImageEnhance.Color(prepared).enhance(0.92)
+    small = prepared.resize((cols, rows), Image.Resampling.LANCZOS)
+    gray = ImageOps.grayscale(small)
+    # Local contrast so eyes, the smile, and the column flutes catch ink.
+    blur = gray.filter(ImageFilter.GaussianBlur(radius=1.3))
+    edges = gray.filter(ImageFilter.GaussianBlur(radius=0.6)).filter(ImageFilter.FIND_EDGES)
+    gpx, epx, bpx = gray.load(), edges.load(), blur.load()
 
-    Skin is warm and almost as bright as the sky, so a brightness cutoff deletes
-    the face and leaves a silhouette. Sky is the pixels that are bright and blue.
-    """
-    ramp, cell_w, cell_h = build_ramp(GLYPH)
-    # Dark features get the heavy marks. Bright skin gets the light ones.
-    marks = ["@", "#", "+", ":", "."]
-    head = src.crop(HEAD)
-    head = ImageEnhance.Contrast(head).enhance(1.35)
-    head = ImageEnhance.Sharpness(head).enhance(1.7)
-    rows = max(1, round(cols * (head.height / head.width) * (cell_w / cell_h)))
-    small = head.resize((cols, rows), Image.Resampling.BOX)
-    px = small.load()
+    color_px = prepared.resize((cols, rows), Image.Resampling.LANCZOS).load()
+    levels = [i / (len(ramp) - 1) for i in range(len(ramp))]
+    light_nib = PAPER
+    dark_nib = (48, 34, 26)
     lines: list[str] = []
     colors: list[list[tuple[int, int, int]]] = []
     for y in range(rows):
         row_chars: list[str] = []
         row_colors: list[tuple[int, int, int]] = []
         for x in range(cols):
-            r, g, b = [c / 255 for c in px[x, y]]
-            lum = 0.2126 * r + 0.7152 * g + 0.0722 * b
-            sky = b > r + 0.02 and lum > 0.58
-            if sky:
-                row_chars.append(" ")
-                row_colors.append(BG)
-                continue
-            # Open the face: skin goes light, eyes and hair stay the dark drawing.
-            tone = min(1.0, lum ** 0.75)
-            step = min(len(marks) - 1, int(tone * (len(marks) - 1)))
-            v = int(70 + tone * 175)
-            row_chars.append(marks[step])
-            row_colors.append((min(255, v + 10), int(v * 0.97), int(v * 0.86)))
+            lum = gpx[x, y] / 255
+            edge = min(1.0, epx[x, y] / 170)
+            r, g, b = color_px[x, y]
+            # Skin stays a photograph. Marks only catch a hard edge (eye, smile, hairline).
+            skin = (r - b) > 16 and r + 8 > g and 0.25 < lum < 0.82
+            if skin and edge < 0.55:
+                ink = 0.0
+            elif lum > 0.68 and edge < 0.30:
+                ink = 0.0
+            else:
+                dark = max(0.0, 0.42 - lum) * 1.2
+                ink = min(0.72, dark * 0.55 + edge * 0.9)
+            threshold = (BAYER[y % 4][x % 4] + 0.5) / 16
+            target = min(1.0, max(0.0, ink + (threshold - 0.5) * 0.06))
+            if target < 0.16:
+                ch = " "
+                color = light_nib
+            else:
+                idx = min(range(len(ramp)), key=lambda i: abs(levels[i] - target))
+                ch = ramp[idx]
+                color = light_nib if lum < 0.45 else dark_nib
+            row_chars.append(ch)
+            row_colors.append(color)
         lines.append("".join(row_chars))
         colors.append(row_colors)
     return lines, colors, cell_w, cell_h
+
+
+def ghost(src: Image.Image, size: tuple[int, int]) -> Image.Image:
+    """The face is the photograph. Only the corners fall off into the plate."""
+    photo = src.resize(size, Image.Resampling.LANCZOS)
+    photo = ImageEnhance.Color(photo).enhance(1.04)
+    photo = ImageEnhance.Contrast(photo).enhance(1.06)
+    w, h = photo.size
+    px = photo.load()
+    cx, cy = w * 0.42, h * 0.42
+    for y in range(h):
+        for x in range(w):
+            dx = (x - cx) / (w * 0.95)
+            dy = (y - cy) / (h * 0.95)
+            v = max(0.78, 1 - 0.18 * (dx * dx + dy * dy))
+            r, g, b = px[x, y]
+            px[x, y] = (int(r * v), int(g * v), int(b * v))
+    base = Image.new("RGB", size, BG)
+    return Image.blend(base, photo, 0.97)
 
 
 def render(
@@ -123,6 +153,7 @@ def render(
     grid_w, grid_h = cols * cell_w, rows * cell_h
     W, H = grid_w + pad_x * 2, header + grid_h + footer
     plate = Image.new("RGB", (W, H), BG)
+    plate.paste(ghost(src, (grid_w, grid_h)), (pad_x, header))
     d = ImageDraw.Draw(plate)
     label, tiny = font(15), font(12)
 
@@ -142,7 +173,7 @@ def render(
         d.line([(cx, cy), (cx + sx * arm, cy)], fill=AMBER, width=1)
         d.line([(cx, cy), (cx, cy + sy * arm)], fill=AMBER, width=1)
 
-    fnt = font(GLYPH)
+    fnt = font(12)
     if scan is not None and 0 <= scan < grid_h:
         slit = Image.new("RGB", (grid_w, 3), (232, 214, 180))
         plate.paste(slit, (ox, oy + scan))
@@ -164,79 +195,6 @@ def render(
     if caret:
         d.rectangle((end + 8, header + grid_h + 18, end + 16, header + grid_h + 30), fill=AMBER)
     return plate
-
-
-def cards() -> None:
-    """Project plates, same paper and amber as the portrait. One file per link."""
-    specs = [
-        ("01", "mycelium", "MYCELIUM", "Local-first context for coding agents.", "Index once. Hand the model a short packet.", "PYTHON"),
-        ("02", "agentic", "AGENTIC", "A self-hosted platform for coding agents.", "LangGraph, Postgres, and a React cockpit.", "TYPESCRIPT"),
-        ("03", "promptos", "PROMPTOS", "Routes a prompt to tools you already own.", "An Expo app and an Express API.", "TYPESCRIPT"),
-        ("04", "android", "NIGHTLIFE", "Find a place, chat, and pass a ticket.", "Kotlin, Firebase, and a setup script.", "KOTLIN"),
-    ]
-    w, h = 400, 158
-    title_f, body_f, idx_f = font(18), font(13), font(13)
-    for num, slug, title, line1, line2, lang in specs:
-        card = Image.new("RGB", (w, h), (16, 17, 20))
-        d = ImageDraw.Draw(card)
-        d.rectangle((0, 0, w - 1, h - 1), outline=(42, 40, 36))
-        d.rectangle((0, 0, 3, h), fill=AMBER)
-        tracked(d, num, (22, 18), idx_f, AMBER, 2)
-        tracked(d, title, (22, 52), title_f, PAPER, 2)
-        d.text((22, 88), line1, font=body_f, fill=STONE)
-        d.text((22, 110), line2, font=body_f, fill=DIM)
-        lang_w = sum(int(idx_f.getlength(c)) + 2 for c in lang)
-        tracked(d, lang, (w - 18 - lang_w, 18), idx_f, DIM, 2)
-        card.save(OUT / f"card-{slug}.png", optimize=True)
-
-
-def tags() -> None:
-    """Language and stack pills, same plate as the portrait."""
-    groups = [
-        ("LANGUAGES", ["Python", "TypeScript", "Kotlin", "Java", "C", "Swift"]),
-        ("STACK", ["AWS", "React", "Expo", "Firebase", "LangGraph", "Postgres", "Electron", "Node", "MCP"]),
-    ]
-    label_f, pill_f = font(12), font(13)
-    pad_x, gap, row_h = 8, 8, 32
-    max_w = 820
-    label_w = 118
-    plate = (16, 17, 20)
-    edge = (58, 54, 46)
-
-    def pill_width(text: str) -> int:
-        return int(pill_f.getlength(text)) + 22
-
-    rows: list[tuple[str, list[str]]] = []
-    for label, items in groups:
-        line: list[str] = []
-        used = label_w
-        for item in items:
-            need = pill_width(item) + gap
-            if line and used + need > max_w - pad_x:
-                rows.append((label if not any(r[0] == label for r in rows) else "", line))
-                line = [item]
-                used = label_w + need
-            else:
-                line.append(item)
-                used += need
-        if line:
-            rows.append((label if not any(r[0] == label for r in rows) else "", line))
-
-    height = pad_x * 2 + row_h * len(rows) + gap * (len(rows) - 1)
-    sheet = Image.new("RGB", (max_w, height), BG)
-    draw = ImageDraw.Draw(sheet)
-    y = pad_x
-    for label, items in rows:
-        if label:
-            tracked(draw, label, (pad_x, y + 8), label_f, AMBER, 1)
-        x = label_w
-        for item in items:
-            pw = pill_width(item)
-            draw.rounded_rectangle((x, y, x + pw, y + row_h), radius=6, fill=plate, outline=edge)
-            draw.text((x + 11, y + 8), item, font=pill_f, fill=PAPER)
-            x += pw + gap
-        y += row_h + gap
-    sheet.save(OUT / "tags.png", optimize=True)
 
 
 def main() -> None:
@@ -270,10 +228,10 @@ def main() -> None:
     render(src, lines, colors, cell_w, cell_h, captions[0], scan=None, caret=True).save(
         OUT / "portrait.png", optimize=True
     )
-    palette = frames[0].quantize(colors=24, method=Image.Quantize.MEDIANCUT)
+    palette = frames[0].quantize(colors=256, method=Image.Quantize.MEDIANCUT)
     q = [f.quantize(palette=palette, dither=Image.Dither.NONE) for f in frames]
     q[0].save(
-        OUT / "portrait-face.gif",
+        OUT / "portrait-photo.gif",
         save_all=True,
         append_images=q[1:],
         duration=240,
@@ -281,11 +239,9 @@ def main() -> None:
         optimize=True,
         disposal=2,
     )
-    cards()
-    tags()
     still = frames[3]
     print(f"plate {still.size}  grid {len(lines[0])}x{len(lines)}  cell {cell_w}x{cell_h}")
-    print(f"gif {(OUT / 'portrait.gif').stat().st_size / 1024:.0f} KB")
+    print(f"gif {(OUT / 'portrait-photo.gif').stat().st_size / 1024:.0f} KB")
 
 
 if __name__ == "__main__":
