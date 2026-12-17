@@ -23,6 +23,8 @@ The one to open first is **[Mycelium](https://github.com/Tyler-Hughes312/myceliu
 
 ## What I reach for
 
+<img src="assets/tags.png" alt="Languages: Python, TypeScript, Kotlin, Java, C, and Swift. Stack: React, Expo, Firebase, LangGraph, Postgres, Electron, Node, and MCP." width="820">
+
 Python when the work is a model or a system. TypeScript when it has a window. C for operating systems. Swift and Kotlin when it lives in a pocket.
 
 <details>

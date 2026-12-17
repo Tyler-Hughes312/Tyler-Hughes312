@@ -221,6 +221,55 @@ def cards() -> None:
         card.save(OUT / f"card-{slug}.png", optimize=True)
 
 
+def tags() -> None:
+    """Language and stack pills, same plate as the portrait."""
+    groups = [
+        ("LANGUAGES", ["Python", "TypeScript", "Kotlin", "Java", "C", "Swift"]),
+        ("STACK", ["React", "Expo", "Firebase", "LangGraph", "Postgres", "Electron", "Node", "MCP"]),
+    ]
+    label_f, pill_f = font(12), font(13)
+    pad_x, gap, row_h = 8, 8, 32
+    max_w = 820
+    label_w = 118
+    plate = (16, 17, 20)
+    edge = (58, 54, 46)
+
+    def pill_width(text: str) -> int:
+        return int(pill_f.getlength(text)) + 22
+
+    rows: list[tuple[str, list[str]]] = []
+    for label, items in groups:
+        line: list[str] = []
+        used = label_w
+        for item in items:
+            need = pill_width(item) + gap
+            if line and used + need > max_w - pad_x:
+                rows.append((label if not any(r[0] == label for r in rows) else "", line))
+                line = [item]
+                used = label_w + need
+            else:
+                line.append(item)
+                used += need
+        if line:
+            rows.append((label if not any(r[0] == label for r in rows) else "", line))
+
+    height = pad_x * 2 + row_h * len(rows) + gap * (len(rows) - 1)
+    sheet = Image.new("RGB", (max_w, height), BG)
+    draw = ImageDraw.Draw(sheet)
+    y = pad_x
+    for label, items in rows:
+        if label:
+            tracked(draw, label, (pad_x, y + 8), label_f, AMBER, 1)
+        x = label_w
+        for item in items:
+            pw = pill_width(item)
+            draw.rounded_rectangle((x, y, x + pw, y + row_h), radius=6, fill=plate, outline=edge)
+            draw.text((x + 11, y + 8), item, font=pill_f, fill=PAPER)
+            x += pw + gap
+        y += row_h + gap
+    sheet.save(OUT / "tags.png", optimize=True)
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     src = Image.open(SRC).convert("RGB")
@@ -264,6 +313,7 @@ def main() -> None:
         disposal=2,
     )
     cards()
+    tags()
     still = frames[3]
     print(f"plate {still.size}  grid {len(lines[0])}x{len(lines)}  cell {cell_w}x{cell_h}")
     print(f"gif {(OUT / 'portrait.gif').stat().st_size / 1024:.0f} KB")
