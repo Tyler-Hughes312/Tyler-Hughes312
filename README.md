@@ -2,11 +2,11 @@
   <img src="assets/portrait-photo.gif" alt="Tyler Hughes. The photograph sits under a drawing made of characters. An amber line scans the frame, and the caption underneath cycles." width="836">
 </p>
 
-A photograph, developed twice. Once as the picture, and once as the characters drawn through it. The line under the frame changes. The script that makes the plate is [`generate_portrait.py`](generate_portrait.py).
+I'm Tyler, an Applied Math and CS student at Vanderbilt ('27) from Santa Barbara. I spent this past summer as an AI Development Intern at Deloitte in Arlington, and before that I built LSTM economic forecasting models at UCSB.
 
-I build software that stays on the machine in front of you. Local models. Context for coding agents. Small tools with a real job.
+Most of what I build stays on the machine in front of you: local models, context and memory tooling for coding agents, and small apps that do one real job well. Right now I'm focused on [Mycelium](https://getmycelium.vercel.app/), a local-first context layer for AI coding, alongside self-hosted agent orchestration and on-device tools.
 
-The one to open first is **[Mycelium](https://github.com/Tyler-Hughes312/mycelium)**. It indexes a codebase locally and hands an agent a short packet, instead of the whole repo. Desktop builds are on the [releases](https://github.com/Tyler-Hughes312/mycelium/releases), and the site is [getmycelium.vercel.app](https://getmycelium.vercel.app).
+Outside of code, I'm usually lifting, training for a marathon, or out on a long hike.
 
 ## Public work
 
