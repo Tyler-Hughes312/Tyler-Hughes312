@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""Develop source/tyler.jpg into the GitHub profile portrait.
+"""Develop source/tyler.jpg into a character portrait.
 
-A dim print of the photograph sits under an engraving drawn with
-characters. Ink follows darkness and edges, measured from Menlo's
-real coverage, so the face stays a face at README size.
+The photograph is only a source. The plate that gets published is
+characters: hair, eyes, smile, and jacket, with the sky left empty.
 """
 
 from __future__ import annotations
@@ -17,8 +16,9 @@ SRC = ROOT / "source" / "tyler.jpg"
 OUT = ROOT / "assets"
 FONT_PATH = "/System/Library/Fonts/Menlo.ttc"
 
-# source/tyler.jpg is already the framed photograph: column, sky, Tyler.
-COLS = 112
+# source/tyler.jpg is the framed photograph. The published plate is characters only.
+COLS = 76
+GLYPH = 15
 
 # A short ramp on purpose. A long one collapses a jacket into one unlucky letter.
 INK = " .:-=+*#%@"
@@ -69,73 +69,50 @@ def tracked(draw: ImageDraw.ImageDraw, text: str, xy: tuple[int, int], fnt, fill
 
 
 def engrave(src: Image.Image, cols: int) -> tuple[list[str], list[list[tuple[int, int, int]]], int, int]:
-    ramp, cell_w, cell_h = build_ramp(12)
+    """Turn luminance into glyphs. No photograph is drawn."""
+    ramp, cell_w, cell_h = build_ramp(GLYPH)
     rows = max(1, round(cols * (src.height / src.width) * (cell_w / cell_h)))
-    prepared = ImageEnhance.Contrast(src).enhance(1.22)
-    prepared = ImageEnhance.Sharpness(prepared).enhance(1.45)
-    prepared = ImageEnhance.Color(prepared).enhance(0.92)
-    small = prepared.resize((cols, rows), Image.Resampling.LANCZOS)
-    gray = ImageOps.grayscale(small)
-    # Local contrast so eyes, the smile, and the column flutes catch ink.
-    blur = gray.filter(ImageFilter.GaussianBlur(radius=1.3))
-    edges = gray.filter(ImageFilter.GaussianBlur(radius=0.6)).filter(ImageFilter.FIND_EDGES)
-    gpx, epx, bpx = gray.load(), edges.load(), blur.load()
-
-    color_px = prepared.resize((cols, rows), Image.Resampling.LANCZOS).load()
+    prepared = ImageEnhance.Contrast(src).enhance(1.55)
+    prepared = ImageEnhance.Sharpness(prepared).enhance(1.8)
+    small = ImageOps.grayscale(prepared).resize((cols, rows), Image.Resampling.LANCZOS)
+    # Stretch so hair and jacket go dark and the sky goes white.
+    gray = small.point(lambda p: 0 if p < 36 else 255 if p > 205 else int((p - 36) * 255 / (205 - 36)))
+    edges = gray.filter(ImageFilter.FIND_EDGES)
+    gpx, epx = gray.load(), edges.load()
     levels = [i / (len(ramp) - 1) for i in range(len(ramp))]
-    light_nib = PAPER
-    dark_nib = (48, 34, 26)
+    buf = [[gpx[x, y] / 255 for x in range(cols)] for y in range(rows)]
     lines: list[str] = []
     colors: list[list[tuple[int, int, int]]] = []
     for y in range(rows):
         row_chars: list[str] = []
         row_colors: list[tuple[int, int, int]] = []
         for x in range(cols):
-            lum = gpx[x, y] / 255
-            edge = min(1.0, epx[x, y] / 170)
-            r, g, b = color_px[x, y]
-            # Skin stays a photograph. Marks only catch a hard edge (eye, smile, hairline).
-            skin = (r - b) > 16 and r + 8 > g and 0.25 < lum < 0.82
-            if skin and edge < 0.55:
-                ink = 0.0
-            elif lum > 0.68 and edge < 0.30:
+            lum = buf[y][x]
+            edge = min(1.0, epx[x, y] / 255 * 1.5)
+            # Open sky stays blank. The person is the ink.
+            if lum > 0.72 and edge < 0.34:
                 ink = 0.0
             else:
-                dark = max(0.0, 0.42 - lum) * 1.2
-                ink = min(0.72, dark * 0.55 + edge * 0.9)
-            threshold = (BAYER[y % 4][x % 4] + 0.5) / 16
-            target = min(1.0, max(0.0, ink + (threshold - 0.5) * 0.06))
-            if target < 0.16:
-                ch = " "
-                color = light_nib
-            else:
-                idx = min(range(len(ramp)), key=lambda i: abs(levels[i] - target))
-                ch = ramp[idx]
-                color = light_nib if lum < 0.45 else dark_nib
+                ink = max(0.0, min(1.0, (1 - lum) * 0.94 + edge * 0.28))
+            best = min(range(len(ramp)), key=lambda i: abs(levels[i] - ink))
+            if ink < 0.05:
+                best = 0
+            ch = ramp[best]
+            err = ink - levels[best]
+
+            def kick(xx: int, yy: int, w: float) -> None:
+                if 0 <= xx < cols and 0 <= yy < rows:
+                    buf[yy][xx] = max(0.0, min(1.0, buf[yy][xx] - err * w))
+
+            kick(x + 1, y, 7 / 16)
+            kick(x - 1, y + 1, 3 / 16)
+            kick(x, y + 1, 5 / 16)
+            kick(x + 1, y + 1, 1 / 16)
             row_chars.append(ch)
-            row_colors.append(color)
+            row_colors.append(PAPER)
         lines.append("".join(row_chars))
         colors.append(row_colors)
     return lines, colors, cell_w, cell_h
-
-
-def ghost(src: Image.Image, size: tuple[int, int]) -> Image.Image:
-    """The face is the photograph. Only the corners fall off into the plate."""
-    photo = src.resize(size, Image.Resampling.LANCZOS)
-    photo = ImageEnhance.Color(photo).enhance(1.04)
-    photo = ImageEnhance.Contrast(photo).enhance(1.06)
-    w, h = photo.size
-    px = photo.load()
-    cx, cy = w * 0.42, h * 0.42
-    for y in range(h):
-        for x in range(w):
-            dx = (x - cx) / (w * 0.95)
-            dy = (y - cy) / (h * 0.95)
-            v = max(0.78, 1 - 0.18 * (dx * dx + dy * dy))
-            r, g, b = px[x, y]
-            px[x, y] = (int(r * v), int(g * v), int(b * v))
-    base = Image.new("RGB", size, BG)
-    return Image.blend(base, photo, 0.97)
 
 
 def render(
@@ -153,7 +130,6 @@ def render(
     grid_w, grid_h = cols * cell_w, rows * cell_h
     W, H = grid_w + pad_x * 2, header + grid_h + footer
     plate = Image.new("RGB", (W, H), BG)
-    plate.paste(ghost(src, (grid_w, grid_h)), (pad_x, header))
     d = ImageDraw.Draw(plate)
     label, tiny = font(15), font(12)
 
@@ -173,7 +149,7 @@ def render(
         d.line([(cx, cy), (cx + sx * arm, cy)], fill=AMBER, width=1)
         d.line([(cx, cy), (cx, cy + sy * arm)], fill=AMBER, width=1)
 
-    fnt = font(12)
+    fnt = font(GLYPH)
     if scan is not None and 0 <= scan < grid_h:
         slit = Image.new("RGB", (grid_w, 3), (232, 214, 180))
         plate.paste(slit, (ox, oy + scan))
@@ -225,7 +201,7 @@ def tags() -> None:
     """Language and stack pills, same plate as the portrait."""
     groups = [
         ("LANGUAGES", ["Python", "TypeScript", "Kotlin", "Java", "C", "Swift"]),
-        ("STACK", ["React", "Expo", "Firebase", "LangGraph", "Postgres", "Electron", "Node", "MCP"]),
+        ("STACK", ["AWS", "React", "Expo", "Firebase", "LangGraph", "Postgres", "Electron", "Node", "MCP"]),
     ]
     label_f, pill_f = font(12), font(13)
     pad_x, gap, row_h = 8, 8, 32
@@ -301,7 +277,7 @@ def main() -> None:
     render(src, lines, colors, cell_w, cell_h, captions[0], scan=None, caret=True).save(
         OUT / "portrait.png", optimize=True
     )
-    palette = frames[0].quantize(colors=256, method=Image.Quantize.MEDIANCUT)
+    palette = frames[0].quantize(colors=24, method=Image.Quantize.MEDIANCUT)
     q = [f.quantize(palette=palette, dither=Image.Dither.NONE) for f in frames]
     q[0].save(
         OUT / "portrait.gif",

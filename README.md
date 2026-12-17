@@ -1,8 +1,8 @@
 <p>
-  <img src="assets/portrait.gif" alt="Tyler Hughes at an overlook. The photograph sits under a drawing made of characters. An amber line scans the frame, and the caption underneath cycles." width="836">
+  <img src="assets/portrait.gif" alt="Tyler Hughes drawn entirely in characters. An amber line scans the frame, and the caption underneath cycles." width="836">
 </p>
 
-A photograph, developed twice. Once as the picture, and once as the characters drawn through it. The line under the frame changes. The script that makes the plate is [`generate_portrait.py`](generate_portrait.py).
+Drawn from a photograph, and only the characters are left. The line under the frame changes. The script that makes the plate is [`generate_portrait.py`](generate_portrait.py).
 
 I build software that stays on the machine in front of you. Local models. Context for coding agents. Small tools with a real job.
 
@@ -23,7 +23,7 @@ The one to open first is **[Mycelium](https://github.com/Tyler-Hughes312/myceliu
 
 ## What I reach for
 
-<img src="assets/tags.png" alt="Languages: Python, TypeScript, Kotlin, Java, C, and Swift. Stack: React, Expo, Firebase, LangGraph, Postgres, Electron, Node, and MCP." width="820">
+<img src="assets/tags.png" alt="Languages: Python, TypeScript, Kotlin, Java, C, and Swift. Stack: AWS, React, Expo, Firebase, LangGraph, Postgres, Electron, Node, and MCP." width="820">
 
 Python when the work is a model or a system. TypeScript when it has a window. C for operating systems. Swift and Kotlin when it lives in a pocket.
 
@@ -37,6 +37,6 @@ python3 -m pip install pillow
 python3 generate_portrait.py
 ```
 
-The marks are measured from Menlo. They sit on the hair, the jacket, and the hard edges. The face itself stays the photograph.
+The marks are measured from Menlo. Hair, eyes, smile, and jacket are characters. The sky is left blank.
 
 </details>
